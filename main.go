@@ -169,27 +169,19 @@ func ParseInt(bs []byte) (int, []byte) {
 	sepIdx := bytes.IndexByte(bs, ';')
 	city := bs[:sepIdx]
 
-	// Slice the number part
 	numBs := bs[sepIdx+1:]
 	n := len(numBs)
 
-	// Custom parsing logic (inline for speed)
-	// Last char is decimal, n-2 is dot.
-	// We assume valid input format based on challenge rules.
-	val := int(numBs[n-1] - '0') // Decimal part
+	val := int(numBs[n-1] - '0')
 
-	// Ones place
 	val += int(numBs[n-3]-'0') * 10
 
-	// Check for tens place or negative sign
 	if n > 3 {
 		c := numBs[n-4]
 		if c == '-' {
 			val = -val
 		} else {
-			// It is a digit (tens place)
 			val += int(c-'0') * 100
-			// Check for negative sign at the start of 3-digit number
 			if n > 4 && numBs[n-5] == '-' {
 				val = -val
 			}
@@ -200,7 +192,7 @@ func ParseInt(bs []byte) (int, []byte) {
 
 func Process(r io.Reader) Cities {
 	buffer := make([]byte, bufferSize)
-	cities := make(Cities, 1000) // Pre-allocating hints helps slightly
+	cities := make(Cities, 1000)
 	var resto []byte
 
 out:
@@ -221,16 +213,10 @@ out:
 					continue out
 				}
 
-				// OPTIMIZATION: Get just the int value, no struct allocation
 				val, city := ParseInt(chunck[:i])
-
-				// Compiler Optimization Note:
-				// map[string(bytes)] lookup is optimized to NOT allocate a string
-				// if it's just for the lookup.
 				saved, ok := cities[string(city)]
 
 				if ok {
-					// Inline the Merge logic to avoid function call overhead
 					if val > saved.Max {
 						saved.Max = val
 					}
@@ -240,7 +226,6 @@ out:
 					saved.Sum += val
 					saved.Cant++
 				} else {
-					// Only allocate memory when we see a NEW city
 					cities[string(city)] = &Stats{
 						Max:  val,
 						Min:  val,
